@@ -1,4 +1,4 @@
-:root {
+/* :root {
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;
@@ -108,4 +108,26 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+} */
+
+
+
+
+
+
+
+
+
+:root {
+  --navy: #0b1230; --navy-2: #151d40; --navy-line: #243060;
+  --blue: #2f5bea; --blue-soft: #e3e9fb; --ink: #1a1f2e; --muted: #5b6275;
+  --line: #e4e7ef; --bg: #f5f6fa;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink); line-height: 1.4;
 }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
