@@ -8,9 +8,12 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent  # the backend/ folder
 load_dotenv(BASE_DIR / ".env")
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
-OPENAI_EMBED_MODEL = os.getenv("OPENAI_EMBED_MODEL", "text-embedding-3-small")
+# The openai package talks to Gemini through Google's OpenAI-compatible endpoint.
+# To switch providers later, change these values in .env.
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.8-flash")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-2")
 
 # Chunking and retrieval. Sizes are in characters (roughly 4 per token).
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "2000"))
