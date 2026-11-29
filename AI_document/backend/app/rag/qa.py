@@ -5,9 +5,11 @@ Owner: lead (Day 4).
 Contract:
     answer_question(question, doc_id=None) -> dict
     Returns {"answer": str, "sources": [{"filename": str, "page": int}]}
-    sources lists the excerpts the model was given, without repeats.
+    sources lists only the excerpts the answer cites, in the order cited, without repeats.
     Raises ValueError if the question is empty.
 """
+
+import re
 
 from openai import OpenAI
 
@@ -18,12 +20,17 @@ from app.rag.store import search
 SYSTEM_PROMPT = (
     "You answer questions about the user's documents. "
     "Use only the excerpts provided. If the answer is not in them, say that you could not find it "
-    "in the uploaded documents. Keep answers short and plain. "
-    "Cite excerpts by their number in brackets, like [1]."
+    "in the uploaded documents. "
+    "If the question says 'this document' or 'the document' without naming one, describe what the "
+    "excerpts are about and name the file they come from. "
+    "Keep answers short and plain. "
+    "Cite each excerpt you use by its number in brackets, like [1]."
 )
 
 NOT_FOUND = "I could not find anything about that in the uploaded documents."
 EMPTY_REPLY = "The AI service returned no answer. Please try again."
+
+CITATION = re.compile(r"\[(\d+)\]")
 
 _client = None
 
@@ -35,6 +42,19 @@ def _get_chat_client() -> OpenAI:
             raise RuntimeError("LLM_API_KEY is not set. Add it to backend/.env.")
         _client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
     return _client
+
+
+def _cited_sources(answer: str, hits: list[dict]) -> list[dict]:
+    """Return the excerpts the answer cites, in the order they are cited, without repeats."""
+    sources = []
+    for match in CITATION.finditer(answer):
+        number = int(match.group(1))
+        if 1 <= number <= len(hits):
+            hit = hits[number - 1]
+            source = {"filename": hit["filename"], "page": hit["page"]}
+            if source not in sources:
+                sources.append(source)
+    return sources
 
 
 def answer_question(question: str, doc_id: str | None = None) -> dict:
@@ -61,10 +81,4 @@ def answer_question(question: str, doc_id: str | None = None) -> dict:
         ],
     )
     answer = (reply.choices[0].message.content or "").strip() or EMPTY_REPLY
-
-    sources = []
-    for h in hits:
-        source = {"filename": h["filename"], "page": h["page"]}
-        if source not in sources:
-            sources.append(source)
-    return {"answer": answer, "sources": sources}
+    return {"answer": answer, "sources": _cited_sources(answer, hits)}
