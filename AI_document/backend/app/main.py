@@ -11,6 +11,7 @@ from app.config import CHUNK_OVERLAP, CHUNK_SIZE, UPLOAD_DIR
 from app.ingestion.extract import SUPPORTED_EXTENSIONS, extract_pages
 from app.rag.chunker import chunk_pages
 from app.rag.embeddings import embed_texts
+from app.rag.qa import answer_question
 from app.rag.store import add_chunks
 
 app = FastAPI(title="AI Document Chatbot")
@@ -26,6 +27,7 @@ app.add_middleware(
 
 class AskRequest(BaseModel):
     question: str
+    doc_id: str | None = None  # optional: search only this document (its file name)
 
 
 def index_document(path: Path) -> dict:
@@ -76,5 +78,10 @@ async def upload(file: UploadFile = File(...)):
 
 @app.post("/ask")
 def ask(req: AskRequest):
-    # TODO (Day 4): retrieve chunks, call the LLM, return answer and sources
-    raise HTTPException(status_code=501, detail="Not built yet (Day 4)")
+    # A plain def runs in a worker thread, so the model call doesn't block the server.
+    try:
+        return answer_question(req.question, req.doc_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except APIError as e:
+        raise HTTPException(status_code=502, detail=f"The AI service failed: {e}")
